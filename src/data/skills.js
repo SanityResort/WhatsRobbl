@@ -1,96 +1,79 @@
 /**
  * Blood Bowl Season 3 (BB2020) Skill Tables
  *
- * Each table maps the sum of a 2d6 roll (2–12) to a skill name.
- * The bell-curve probability of 2d6 means central rolls (6–8) are
- * most common, which is intentional in the Blood Bowl design.
+ * Selection uses the official two-step D6 mechanic from the rulebook:
+ *   Step 1 – Roll Die 1 (D6, 1–6): selects which skill pair (row) from the table.
+ *   Step 2 – Roll Die 2 (D6, 1–6): 1–3 = first skill of the pair,
+ *                                   4–6 = second skill of the pair.
+ *
+ * Each table therefore contains exactly 12 skills (6 rows × 2 per row),
+ * every skill having an equal probability of 1/12.
+ *
+ * Source: Blood Bowl Second Season Edition rulebook, p. 74.
  */
 
 const SKILL_TABLES = {
   general: {
     name: 'General',
     abbreviation: 'G',
-    skills: {
-      2: 'Block',
-      3: 'Dauntless',
-      4: 'Dirty Player (+1)',
-      5: 'Fend',
-      6: 'Frenzy',
-      7: 'Kick',
-      8: 'Pro',
-      9: 'Sure Hands',
-      10: 'Tackle',
-      11: 'Strip Ball',
-      12: 'Wrestle',
-    },
+    // rows[0] = Die 1 result 1, rows[1] = Die 1 result 2, …, rows[5] = Die 1 result 6
+    // Each pair: [die2 1–3 skill, die2 4–6 skill]
+    rows: [
+      ['Block',           'Dauntless'],
+      ['Dirty Player (+1)', 'Fend'],
+      ['Frenzy',          'Kick'],
+      ['Pro',             'Shadowing'],
+      ['Strip Ball',      'Sure Hands'],
+      ['Tackle',          'Wrestle'],
+    ],
   },
   agility: {
     name: 'Agility',
     abbreviation: 'A',
-    skills: {
-      2: 'Catch',
-      3: 'Dodge',
-      4: 'Diving Catch',
-      5: 'Leap',
-      6: 'Side Step',
-      7: 'Sneaky Git',
-      8: 'Sprint',
-      9: 'Sure Feet',
-      10: 'Jump Up',
-      11: 'Defensive',
-      12: 'Diving Tackle',
-    },
+    rows: [
+      ['Catch',           'Dodge'],
+      ['Diving Catch',    'Diving Tackle'],
+      ['Leap',            'Safe Pair of Hands'],
+      ['Side Step',       'Sneaky Git'],
+      ['Sprint',          'Sure Feet'],
+      ['Jump Up',         'Defensive'],
+    ],
   },
   passing: {
     name: 'Passing',
     abbreviation: 'P',
-    skills: {
-      2: 'Accurate',
-      3: 'Cannoneer',
-      4: 'Cloud Burster',
-      5: 'Dump-Off',
-      6: 'Fumblerooskie',
-      7: 'Hail Mary Pass',
-      8: 'Leader',
-      9: 'Nerves of Steel',
-      10: 'Pass',
-      11: 'Running Pass',
-      12: 'Safe Pair of Hands',
-    },
+    rows: [
+      ['Accurate',        'Cannoneer'],
+      ['Cloud Burster',   'Dump-Off'],
+      ['Fumblerooskie',   'Hail Mary Pass'],
+      ['Leader',          'Nerves of Steel'],
+      ['On the Ball',     'Pass'],
+      ['Running Pass',    'Safe Pass'],
+    ],
   },
   strength: {
     name: 'Strength',
     abbreviation: 'S',
-    skills: {
-      2: 'Arm Bar',
-      3: 'Brawler',
-      4: 'Break Tackle',
-      5: 'Grab',
-      6: 'Guard',
-      7: 'Juggernaut',
-      8: 'Mighty Blow (+1)',
-      9: 'Multiple Block',
-      10: 'Pile Driver',
-      11: 'Stand Firm',
-      12: 'Thick Skull',
-    },
+    rows: [
+      ['Arm Bar',         'Brawler'],
+      ['Break Tackle',    'Grab'],
+      ['Guard',           'Juggernaut'],
+      ['Mighty Blow (+1)', 'Multiple Block'],
+      ['Pile Driver',     'Stand Firm'],
+      ['Strong Arm',      'Thick Skull'],
+    ],
   },
   mutation: {
     name: 'Mutation',
     abbreviation: 'M',
-    skills: {
-      2: 'Big Hand',
-      3: 'Claws',
-      4: 'Disturbing Presence',
-      5: 'Extra Arms',
-      6: 'Foul Appearance',
-      7: 'Horns',
-      8: 'Iron Hard Skin',
-      9: 'Monstrous Mouth',
-      10: 'Prehensile Tail',
-      11: 'Tentacles',
-      12: 'Two Heads',
-    },
+    rows: [
+      ['Big Hand',        'Claws'],
+      ['Disturbing Presence', 'Extra Arms'],
+      ['Foul Appearance', 'Horns'],
+      ['Iron Hard Skin',  'Monstrous Mouth'],
+      ['Prehensile Tail', 'Tentacles'],
+      ['Two Heads',       'Very Long Legs'],
+    ],
   },
 };
 
@@ -124,3 +107,4 @@ function resolveCategory(input) {
 }
 
 module.exports = { SKILL_TABLES, TABLE_ALIASES, resolveCategory };
+

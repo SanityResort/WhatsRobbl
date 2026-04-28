@@ -60,14 +60,16 @@ describe('SKILL_TABLES', () => {
     );
   });
 
-  test.each(categories)('%s table has exactly 11 skills (2–12)', (cat) => {
+  test.each(categories)('%s table has exactly 6 rows with 2 skills each (12 skills total)', (cat) => {
     const table = SKILL_TABLES[cat];
-    const keys = Object.keys(table.skills).map(Number);
-    expect(keys).toHaveLength(11);
-    for (let i = 2; i <= 12; i++) {
-      expect(table.skills[i]).toBeDefined();
-      expect(typeof table.skills[i]).toBe('string');
-    }
+    expect(Array.isArray(table.rows)).toBe(true);
+    expect(table.rows).toHaveLength(6);
+    table.rows.forEach((row, i) => {
+      expect(Array.isArray(row)).toBe(true);
+      expect(row).toHaveLength(2);
+      expect(typeof row[0]).toBe('string');
+      expect(typeof row[1]).toBe('string');
+    });
   });
 
   test.each(categories)('%s table exposes name and abbreviation', (cat) => {
@@ -94,22 +96,32 @@ describe('rollD6', () => {
 // ─── roll2d6 ─────────────────────────────────────────────────────────────────
 
 describe('roll2d6', () => {
-  test('total equals die1 + die2', () => {
-    const { die1, die2, total } = roll2d6();
-    expect(total).toBe(die1 + die2);
+  test('returns die1 and die2 independently', () => {
+    const { die1, die2 } = roll2d6();
+    expect(die1).toBeGreaterThanOrEqual(1);
+    expect(die1).toBeLessThanOrEqual(6);
+    expect(die2).toBeGreaterThanOrEqual(1);
+    expect(die2).toBeLessThanOrEqual(6);
+  });
+
+  test('does not return a total property', () => {
+    const result = roll2d6();
+    expect(result.total).toBeUndefined();
   });
 
   test('uses a supplied custom die roller', () => {
     const fixed = () => 3;
     const result = roll2d6(fixed);
-    expect(result).toEqual({ die1: 3, die2: 3, total: 6 });
+    expect(result).toEqual({ die1: 3, die2: 3 });
   });
 
-  test('total is between 2 and 12', () => {
+  test('each die is between 1 and 6', () => {
     for (let i = 0; i < 500; i++) {
-      const { total } = roll2d6();
-      expect(total).toBeGreaterThanOrEqual(2);
-      expect(total).toBeLessThanOrEqual(12);
+      const { die1, die2 } = roll2d6();
+      expect(die1).toBeGreaterThanOrEqual(1);
+      expect(die1).toBeLessThanOrEqual(6);
+      expect(die2).toBeGreaterThanOrEqual(1);
+      expect(die2).toBeLessThanOrEqual(6);
     }
   });
 });
@@ -117,21 +129,52 @@ describe('roll2d6', () => {
 // ─── lookupSkill ─────────────────────────────────────────────────────────────
 
 describe('lookupSkill', () => {
-  test('returns the correct skill for known category and total', () => {
-    expect(lookupSkill('general', 2)).toBe('Block');
-    expect(lookupSkill('general', 7)).toBe('Kick');
-    expect(lookupSkill('general', 12)).toBe('Wrestle');
-    expect(lookupSkill('strength', 8)).toBe('Mighty Blow (+1)');
-    expect(lookupSkill('mutation', 7)).toBe('Horns');
+  // Two-step: die1 (1–6) picks the row; die2 (1–3 → col 0, 4–6 → col 1)
+
+  test('die1=1, die2=1 returns first skill of row 1', () => {
+    expect(lookupSkill('general', 1, 1)).toBe('Block');
+  });
+
+  test('die1=1, die2=6 returns second skill of row 1', () => {
+    expect(lookupSkill('general', 1, 6)).toBe('Dauntless');
+  });
+
+  test('die2 boundary: 1–3 picks first skill', () => {
+    expect(lookupSkill('general', 1, 1)).toBe('Block');
+    expect(lookupSkill('general', 1, 2)).toBe('Block');
+    expect(lookupSkill('general', 1, 3)).toBe('Block');
+  });
+
+  test('die2 boundary: 4–6 picks second skill', () => {
+    expect(lookupSkill('general', 1, 4)).toBe('Dauntless');
+    expect(lookupSkill('general', 1, 5)).toBe('Dauntless');
+    expect(lookupSkill('general', 1, 6)).toBe('Dauntless');
+  });
+
+  test('die1=6 picks the last row', () => {
+    expect(lookupSkill('general', 6, 1)).toBe('Tackle');
+    expect(lookupSkill('general', 6, 6)).toBe('Wrestle');
+  });
+
+  test('known skills across all categories', () => {
+    expect(lookupSkill('strength', 4, 1)).toBe('Mighty Blow (+1)');
+    expect(lookupSkill('mutation', 6, 6)).toBe('Very Long Legs');
+    expect(lookupSkill('agility', 3, 2)).toBe('Leap');
+    expect(lookupSkill('passing', 1, 5)).toBe('Cannoneer');
   });
 
   test('returns null for unknown category', () => {
-    expect(lookupSkill('unknown', 7)).toBeNull();
+    expect(lookupSkill('unknown', 1, 1)).toBeNull();
   });
 
-  test('returns null for out-of-range total', () => {
-    expect(lookupSkill('general', 1)).toBeNull();
-    expect(lookupSkill('general', 13)).toBeNull();
+  test('returns null for out-of-range die1', () => {
+    expect(lookupSkill('general', 0, 3)).toBeNull();
+    expect(lookupSkill('general', 7, 3)).toBeNull();
+  });
+
+  test('returns null for out-of-range die2', () => {
+    expect(lookupSkill('general', 1, 0)).toBeNull();
+    expect(lookupSkill('general', 1, 7)).toBeNull();
   });
 });
 
@@ -142,20 +185,42 @@ describe('handleRollSkill', () => {
     const result = handleRollSkill('general');
     expect(result.success).toBe(true);
     expect(result.message).toMatch(/General Skills/);
-    expect(result.message).toMatch(/Roll:/);
-    expect(result.message).toMatch(/Result:/);
+    expect(result.message).toMatch(/Step 1/);
+    expect(result.message).toMatch(/Step 2/);
   });
 
-  test('uses a custom die roller and reflects the dice values in the message', () => {
-    const result = handleRollSkill('general', () => 4);
+  test('shows both skills of the selected pair in Step 1', () => {
+    // die1=1 → general row 1 = ['Block', 'Dauntless']
+    // die2=2 → 1–3 → Block
+    let callCount = 0;
+    const roller = () => (++callCount === 1 ? 1 : 2);
+    const result = handleRollSkill('general', roller);
     expect(result.success).toBe(true);
-    expect(result.message).toMatch(/\[4\] \+ \[4\] = \*8\*/);
-    expect(result.message).toContain('Pro');
+    expect(result.message).toMatch(/Block · Dauntless/);
+    expect(result.message).toContain('*Block*');
+  });
+
+  test('die2 4–6 selects the second skill of the pair', () => {
+    // die1=1 → ['Block', 'Dauntless'], die2=5 → Dauntless
+    let callCount = 0;
+    const roller = () => (++callCount === 1 ? 1 : 5);
+    const result = handleRollSkill('general', roller);
+    expect(result.message).toContain('*Dauntless*');
+    expect(result.message).toMatch(/\(4–6\)/);
+  });
+
+  test('die2 1–3 label appears in output', () => {
+    let callCount = 0;
+    const roller = () => (++callCount === 1 ? 1 : 2);
+    const { message } = handleRollSkill('general', roller);
+    expect(message).toMatch(/\(1–3\)/);
   });
 
   test('supports abbreviation "g" for general', () => {
-    // Each die returns 3 → total=6 → Frenzy
-    const result = handleRollSkill('g', () => 3);
+    // die1=3, die2=1 → general row 3 = ['Frenzy', 'Kick'] → Frenzy
+    let callCount = 0;
+    const roller = () => (++callCount === 1 ? 3 : 1);
+    const result = handleRollSkill('g', roller);
     expect(result.success).toBe(true);
     expect(result.message).toContain('Frenzy');
   });
@@ -167,16 +232,17 @@ describe('handleRollSkill', () => {
     expect(result.message).toMatch(/general/);
   });
 
-  // Each entry: [category, dieValue (each die), expectedTotal, expectedSkill]
+  // [category, die1, die2, expectedSkill]
   test.each([
-    ['agility',  1, 2,  'Catch'],
-    ['passing',  4, 8,  'Leader'],
-    ['strength', 3, 6,  'Guard'],
-    ['mutation', 6, 12, 'Two Heads'],
-  ])('%s category with each die=%d (total=%d) returns "%s"', (cat, dieVal, total, expectedSkill) => {
-    const result = handleRollSkill(cat, () => dieVal);
+    ['agility',  1, 1, 'Catch'],
+    ['passing',  4, 1, 'Leader'],
+    ['strength', 3, 1, 'Guard'],
+    ['mutation', 6, 6, 'Very Long Legs'],
+  ])('%s: die1=%d, die2=%d → "%s"', (cat, d1, d2, expectedSkill) => {
+    let callCount = 0;
+    const roller = () => (++callCount === 1 ? d1 : d2);
+    const result = handleRollSkill(cat, roller);
     expect(result.success).toBe(true);
-    expect(result.message).toContain(`*${total}*`);
     expect(result.message).toContain(expectedSkill);
   });
 });
@@ -197,6 +263,12 @@ describe('buildHelpMessage', () => {
     const help = buildHelpMessage();
     expect(help).toMatch(/roll skill general/);
   });
+
+  test('explains the 2-step mechanic', () => {
+    const help = buildHelpMessage();
+    expect(help).toMatch(/Die 1/);
+    expect(help).toMatch(/Die 2/);
+  });
 });
 
 // ─── handleMessage ───────────────────────────────────────────────────────────
@@ -214,28 +286,34 @@ describe('handleMessage', () => {
   });
 
   test('handles "roll skill general" (lowercase)', () => {
-    // Each die returns 3 → total=6 → Frenzy
-    const reply = handleMessage('roll skill general', () => 3);
+    // die1=3, die2=1 → row 3 = ['Frenzy', 'Kick'] → Frenzy
+    let callCount = 0;
+    const roller = () => (++callCount === 1 ? 3 : 1);
+    const reply = handleMessage('roll skill general', roller);
     expect(reply).toMatch(/General Skills/);
     expect(reply).toContain('Frenzy');
   });
 
   test('handles "!roll skill strength" (with bang prefix)', () => {
-    // Each die returns 3 → total=6 → Guard
-    const reply = handleMessage('!roll skill strength', () => 3);
+    // die1=3, die2=1 → strength row 3 = ['Guard', 'Juggernaut'] → Guard
+    let callCount = 0;
+    const roller = () => (++callCount === 1 ? 3 : 1);
+    const reply = handleMessage('!roll skill strength', roller);
     expect(reply).toMatch(/Strength Skills/);
     expect(reply).toContain('Guard');
   });
 
   test('handles uppercase and mixed-case input', () => {
-    // Each die returns 1 → total=2 → Big Hand
-    const reply = handleMessage('ROLL SKILL Mutation', () => 1);
+    // die1=1, die2=1 → mutation row 1 = ['Big Hand', 'Claws'] → Big Hand
+    let callCount = 0;
+    const roller = () => (++callCount === 1 ? 1 : 1);
+    const reply = handleMessage('ROLL SKILL Mutation', roller);
     expect(reply).toMatch(/Mutation Skills/);
     expect(reply).toContain('Big Hand');
   });
 
   test('handles abbreviation in command', () => {
-    const reply = handleMessage('roll skill a', () => 1);
+    const reply = handleMessage('roll skill a');
     expect(reply).toMatch(/Agility Skills/);
   });
 
@@ -246,3 +324,4 @@ describe('handleMessage', () => {
     expect(handleMessage(undefined)).toBeNull();
   });
 });
+

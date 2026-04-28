@@ -11,28 +11,40 @@ function rollD6() {
 }
 
 /**
- * Roll 2d6 and return both individual results and their sum.
+ * Roll two independent D6 dice and return each result.
+ *
+ * The Blood Bowl Season 3 random skill mechanic uses two separate dice
+ * (not their sum): Die 1 selects the skill pair (row 1–6), and Die 2
+ * selects which of the two skills in that pair is awarded (1–3 = first,
+ * 4–6 = second).
  *
  * @param {Function} [dieRoller] - Optional custom die function (defaults to rollD6).
- * @returns {{ die1: number, die2: number, total: number }}
+ * @returns {{ die1: number, die2: number }}
  */
 function roll2d6(dieRoller = rollD6) {
   const die1 = dieRoller();
   const die2 = dieRoller();
-  return { die1, die2, total: die1 + die2 };
+  return { die1, die2 };
 }
 
 /**
- * Look up the skill for a category and a 2d6 total.
+ * Look up the skill for a category using the two-step D6 mechanic.
+ *
+ * Die 1 (1–6) selects the row (skill pair).
+ * Die 2 (1–3 → first skill, 4–6 → second skill) picks within the pair.
  *
  * @param {string} category - Canonical category key (e.g. "general").
- * @param {number} total    - Sum of the two dice (2–12).
+ * @param {number} die1     - First die result (1–6).
+ * @param {number} die2     - Second die result (1–6).
  * @returns {string|null}   - Skill name, or null if not found.
  */
-function lookupSkill(category, total) {
+function lookupSkill(category, die1, die2) {
   const table = SKILL_TABLES[category];
   if (!table) return null;
-  return table.skills[total] || null;
+  if (die1 < 1 || die1 > 6 || die2 < 1 || die2 > 6) return null;
+  const row = table.rows[die1 - 1];
+  const col = die2 <= 3 ? 0 : 1;
+  return row[col] || null;
 }
 
 /**
@@ -56,16 +68,18 @@ function handleRollSkill(categoryInput, dieRoller = rollD6) {
     };
   }
 
-  const { die1, die2, total } = roll2d6(dieRoller);
-  const skill = lookupSkill(category, total);
+  const { die1, die2 } = roll2d6(dieRoller);
+  const skill = lookupSkill(category, die1, die2);
   const tableName = SKILL_TABLES[category].name;
+  const pair = SKILL_TABLES[category].rows[die1 - 1];
+  const halfLabel = die2 <= 3 ? '(1–3)' : '(4–6)';
 
   return {
     success: true,
     message:
       `🏈 *Blood Bowl – ${tableName} Skills*\n` +
-      `🎲 Roll: [${die1}] + [${die2}] = *${total}*\n` +
-      `✅ Result: *${skill}*`,
+      `🎲 Step 1: Die 1 = [${die1}] → ${pair[0]} · ${pair[1]}\n` +
+      `🎲 Step 2: Die 2 = [${die2}] ${halfLabel} → *${skill}*`,
   };
 }
 
@@ -82,7 +96,9 @@ function buildHelpMessage() {
   return (
     `*WhatsRobbl – Blood Bowl Skill Roller*\n\n` +
     `*Commands:*\n` +
-    `  roll skill <category>  – Roll 2d6 on a skill table\n\n` +
+    `  roll skill <category>  – 2-step D6 roll on a skill table\n\n` +
+    `*How it works:*\n` +
+    `  Die 1 (1–6) picks a skill pair; Die 2 (1–3 or 4–6) picks the skill.\n\n` +
     `*Categories:*\n` +
     `${categories}\n\n` +
     `*Examples:*\n` +
@@ -125,3 +141,4 @@ module.exports = {
   buildHelpMessage,
   handleMessage,
 };
+

@@ -4,8 +4,8 @@ WhatsApp bot to roll skills and post match rolls for Blood Bowl teams.
 
 ## Features
 
-- **Skill rolling** – Roll 2d6 on any Blood Bowl Season 3 skill table and get the mapped skill result.
-- **Five skill categories** – General, Agility, Passing, Strength, and Mutation.
+- **2-step skill rolling** – Roll Die 1 to select a skill pair, then Die 2 to pick the skill, following the exact BB Season 3 random advancement mechanic.
+- **Five skill categories** – General, Agility, Passing, Strength, and Mutation (12 skills each, equal 1/12 probability per skill).
 - **Short aliases** – Use single-letter abbreviations (`g`, `a`, `p`, `s`, `m`) or short forms like `gen`, `str`, etc.
 - **`!` prefix support** – Commands work with or without a leading `!`.
 - **Persistent session** – Uses `LocalAuth` so you only need to scan the QR code once.
@@ -46,25 +46,26 @@ Once connected, send any of the following commands **in any chat**:
 
 ```
 🏈 *Blood Bowl – General Skills*
-🎲 Roll: [4] + [3] = *7*
-✅ Result: *Kick*
+🎲 Step 1: Die 1 = [4] → Pro · Shadowing
+🎲 Step 2: Die 2 = [5] (4–6) → *Shadowing*
 ```
 
-## Blood Bowl Season 3 Skill Tables (2d6)
+## Blood Bowl Season 3 Skill Tables (2-step D6)
 
-| Roll | General | Agility | Passing | Strength | Mutation |
-|------|---------|---------|---------|----------|----------|
-| 2 | Block | Catch | Accurate | Arm Bar | Big Hand |
-| 3 | Dauntless | Dodge | Cannoneer | Brawler | Claws |
-| 4 | Dirty Player (+1) | Diving Catch | Cloud Burster | Break Tackle | Disturbing Presence |
-| 5 | Fend | Leap | Dump-Off | Grab | Extra Arms |
-| 6 | Frenzy | Side Step | Fumblerooskie | Guard | Foul Appearance |
-| 7 | Kick | Sneaky Git | Hail Mary Pass | Juggernaut | Horns |
-| 8 | Pro | Sprint | Leader | Mighty Blow (+1) | Iron Hard Skin |
-| 9 | Sure Hands | Sure Feet | Nerves of Steel | Multiple Block | Monstrous Mouth |
-| 10 | Tackle | Jump Up | Pass | Pile Driver | Prehensile Tail |
-| 11 | Strip Ball | Defensive | Running Pass | Stand Firm | Tentacles |
-| 12 | Wrestle | Diving Tackle | Safe Pair of Hands | Thick Skull | Two Heads |
+Each category contains 12 skills arranged in 6 pairs.  
+Roll **Die 1** (D6, 1–6) to pick the pair, then **Die 2** (D6, 1–3 or 4–6) to pick the skill.
+
+| Die 1 | General | Agility | Passing | Strength | Mutation |
+|-------|---------|---------|---------|----------|----------|
+| 1 | Block · Dauntless | Catch · Dodge | Accurate · Cannoneer | Arm Bar · Brawler | Big Hand · Claws |
+| 2 | Dirty Player (+1) · Fend | Diving Catch · Diving Tackle | Cloud Burster · Dump-Off | Break Tackle · Grab | Disturbing Presence · Extra Arms |
+| 3 | Frenzy · Kick | Leap · Safe Pair of Hands | Fumblerooskie · Hail Mary Pass | Guard · Juggernaut | Foul Appearance · Horns |
+| 4 | Pro · Shadowing | Side Step · Sneaky Git | Leader · Nerves of Steel | Mighty Blow (+1) · Multiple Block | Iron Hard Skin · Monstrous Mouth |
+| 5 | Strip Ball · Sure Hands | Sprint · Sure Feet | On the Ball · Pass | Pile Driver · Stand Firm | Prehensile Tail · Tentacles |
+| 6 | Tackle · Wrestle | Jump Up · Defensive | Running Pass · Safe Pass | Strong Arm · Thick Skull | Two Heads · Very Long Legs |
+
+Within each cell: **Die 2 1–3** = left skill, **Die 2 4–6** = right skill.  
+Source: Blood Bowl Second Season Edition rulebook, p. 74.
 
 ## Running tests
 
