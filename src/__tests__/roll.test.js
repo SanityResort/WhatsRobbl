@@ -60,15 +60,14 @@ describe('SKILL_TABLES', () => {
     );
   });
 
-  test.each(categories)('%s table has exactly 6 rows with 2 skills each (12 skills total)', (cat) => {
+  test.each(categories)('%s table has exactly 2 groups with 6 skills each (12 skills total)', (cat) => {
     const table = SKILL_TABLES[cat];
-    expect(Array.isArray(table.rows)).toBe(true);
-    expect(table.rows).toHaveLength(6);
-    table.rows.forEach((row, i) => {
-      expect(Array.isArray(row)).toBe(true);
-      expect(row).toHaveLength(2);
-      expect(typeof row[0]).toBe('string');
-      expect(typeof row[1]).toBe('string');
+    expect(Array.isArray(table.groups)).toBe(true);
+    expect(table.groups).toHaveLength(2);
+    table.groups.forEach((group) => {
+      expect(Array.isArray(group)).toBe(true);
+      expect(group).toHaveLength(6);
+      group.forEach((skill) => expect(typeof skill).toBe('string'));
     });
   });
 
@@ -129,38 +128,45 @@ describe('roll2d6', () => {
 // ─── lookupSkill ─────────────────────────────────────────────────────────────
 
 describe('lookupSkill', () => {
-  // Two-step: die1 (1–6) picks the row; die2 (1–3 → col 0, 4–6 → col 1)
+  // Two-step: die1 (1–3 → upper group, 4–6 → lower group); die2 (1–6 → skill index)
 
-  test('die1=1, die2=1 returns first skill of row 1', () => {
+  test('die1=1 (upper), die2=1 returns first skill of upper group', () => {
     expect(lookupSkill('general', 1, 1)).toBe('Block');
   });
 
-  test('die1=1, die2=6 returns second skill of row 1', () => {
-    expect(lookupSkill('general', 1, 6)).toBe('Dauntless');
+  test('die1=1 (upper), die2=6 returns last skill of upper group', () => {
+    expect(lookupSkill('general', 1, 6)).toBe('Kick');
   });
 
-  test('die2 boundary: 1–3 picks first skill', () => {
+  test('die1 boundary: 1–3 all select the upper group', () => {
     expect(lookupSkill('general', 1, 1)).toBe('Block');
-    expect(lookupSkill('general', 1, 2)).toBe('Block');
-    expect(lookupSkill('general', 1, 3)).toBe('Block');
+    expect(lookupSkill('general', 2, 1)).toBe('Block');
+    expect(lookupSkill('general', 3, 1)).toBe('Block');
   });
 
-  test('die2 boundary: 4–6 picks second skill', () => {
-    expect(lookupSkill('general', 1, 4)).toBe('Dauntless');
-    expect(lookupSkill('general', 1, 5)).toBe('Dauntless');
-    expect(lookupSkill('general', 1, 6)).toBe('Dauntless');
+  test('die1 boundary: 4–6 all select the lower group', () => {
+    expect(lookupSkill('general', 4, 1)).toBe('Pro');
+    expect(lookupSkill('general', 5, 1)).toBe('Pro');
+    expect(lookupSkill('general', 6, 1)).toBe('Pro');
   });
 
-  test('die1=6 picks the last row', () => {
-    expect(lookupSkill('general', 6, 1)).toBe('Tackle');
+  test('die2 selects the correct skill by position (1–6)', () => {
+    // upper group: Block(1), Dauntless(2), Dirty Player +1(3), Fend(4), Frenzy(5), Kick(6)
+    expect(lookupSkill('general', 1, 2)).toBe('Dauntless');
+    expect(lookupSkill('general', 1, 3)).toBe('Dirty Player (+1)');
+    expect(lookupSkill('general', 1, 4)).toBe('Fend');
+    expect(lookupSkill('general', 1, 5)).toBe('Frenzy');
+  });
+
+  test('die1=6, die2=6 returns last skill of lower group', () => {
     expect(lookupSkill('general', 6, 6)).toBe('Wrestle');
   });
 
   test('known skills across all categories', () => {
     expect(lookupSkill('strength', 4, 1)).toBe('Mighty Blow (+1)');
     expect(lookupSkill('mutation', 6, 6)).toBe('Very Long Legs');
-    expect(lookupSkill('agility', 3, 2)).toBe('Leap');
-    expect(lookupSkill('passing', 1, 5)).toBe('Cannoneer');
+    expect(lookupSkill('agility', 1, 5)).toBe('Leap');
+    expect(lookupSkill('passing', 1, 2)).toBe('Cannoneer');
   });
 
   test('returns null for unknown category', () => {
@@ -189,37 +195,35 @@ describe('handleRollSkill', () => {
     expect(result.message).toMatch(/Step 2/);
   });
 
-  test('shows both skills of the selected pair in Step 1', () => {
-    // die1=1 → general row 1 = ['Block', 'Dauntless']
-    // die2=2 → 1–3 → Block
+  test('die1=2 (upper group) shows "upper" label', () => {
     let callCount = 0;
-    const roller = () => (++callCount === 1 ? 1 : 2);
+    const roller = () => (++callCount === 1 ? 2 : 3);
     const result = handleRollSkill('general', roller);
     expect(result.success).toBe(true);
-    expect(result.message).toMatch(/Block · Dauntless/);
-    expect(result.message).toContain('*Block*');
+    expect(result.message).toMatch(/upper/);
+    expect(result.message).toContain('*Dirty Player (+1)*');
   });
 
-  test('die2 4–6 selects the second skill of the pair', () => {
-    // die1=1 → ['Block', 'Dauntless'], die2=5 → Dauntless
+  test('die1=5 (lower group) shows "lower" label', () => {
     let callCount = 0;
-    const roller = () => (++callCount === 1 ? 1 : 5);
+    const roller = () => (++callCount === 1 ? 5 : 1);
     const result = handleRollSkill('general', roller);
-    expect(result.message).toContain('*Dauntless*');
-    expect(result.message).toMatch(/\(4–6\)/);
+    expect(result.message).toMatch(/lower/);
+    expect(result.message).toContain('*Pro*');
   });
 
-  test('die2 1–3 label appears in output', () => {
+  test('die2 selects the correct skill by position', () => {
+    // upper group general: die2=6 → Kick
     let callCount = 0;
-    const roller = () => (++callCount === 1 ? 1 : 2);
-    const { message } = handleRollSkill('general', roller);
-    expect(message).toMatch(/\(1–3\)/);
+    const roller = () => (++callCount === 1 ? 1 : 6);
+    const result = handleRollSkill('general', roller);
+    expect(result.message).toContain('*Kick*');
   });
 
   test('supports abbreviation "g" for general', () => {
-    // die1=3, die2=1 → general row 3 = ['Frenzy', 'Kick'] → Frenzy
+    // die1=1 (upper), die2=5 → Frenzy
     let callCount = 0;
-    const roller = () => (++callCount === 1 ? 3 : 1);
+    const roller = () => (++callCount === 1 ? 1 : 5);
     const result = handleRollSkill('g', roller);
     expect(result.success).toBe(true);
     expect(result.message).toContain('Frenzy');
@@ -236,8 +240,8 @@ describe('handleRollSkill', () => {
   test.each([
     ['agility',  1, 1, 'Catch'],
     ['passing',  4, 1, 'Leader'],
-    ['strength', 3, 1, 'Guard'],
-    ['mutation', 6, 6, 'Very Long Legs'],
+    ['strength', 4, 1, 'Mighty Blow (+1)'],
+    ['mutation', 4, 6, 'Very Long Legs'],
   ])('%s: die1=%d, die2=%d → "%s"', (cat, d1, d2, expectedSkill) => {
     let callCount = 0;
     const roller = () => (++callCount === 1 ? d1 : d2);
@@ -286,25 +290,25 @@ describe('handleMessage', () => {
   });
 
   test('handles "roll skill general" (lowercase)', () => {
-    // die1=3, die2=1 → row 3 = ['Frenzy', 'Kick'] → Frenzy
+    // die1=1 (upper), die2=5 → Frenzy
     let callCount = 0;
-    const roller = () => (++callCount === 1 ? 3 : 1);
+    const roller = () => (++callCount === 1 ? 1 : 5);
     const reply = handleMessage('roll skill general', roller);
     expect(reply).toMatch(/General Skills/);
     expect(reply).toContain('Frenzy');
   });
 
   test('handles "!roll skill strength" (with bang prefix)', () => {
-    // die1=3, die2=1 → strength row 3 = ['Guard', 'Juggernaut'] → Guard
+    // die1=1 (upper), die2=5 → Guard
     let callCount = 0;
-    const roller = () => (++callCount === 1 ? 3 : 1);
+    const roller = () => (++callCount === 1 ? 1 : 5);
     const reply = handleMessage('!roll skill strength', roller);
     expect(reply).toMatch(/Strength Skills/);
     expect(reply).toContain('Guard');
   });
 
   test('handles uppercase and mixed-case input', () => {
-    // die1=1, die2=1 → mutation row 1 = ['Big Hand', 'Claws'] → Big Hand
+    // die1=1 (upper), die2=1 → Big Hand
     let callCount = 0;
     const roller = () => (++callCount === 1 ? 1 : 1);
     const reply = handleMessage('ROLL SKILL Mutation', roller);
@@ -324,4 +328,5 @@ describe('handleMessage', () => {
     expect(handleMessage(undefined)).toBeNull();
   });
 });
+
 

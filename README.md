@@ -4,7 +4,7 @@ WhatsApp bot to roll skills and post match rolls for Blood Bowl teams.
 
 ## Features
 
-- **2-step skill rolling** – Roll Die 1 to select a skill pair, then Die 2 to pick the skill, following the exact BB Season 3 random advancement mechanic.
+- **2-step skill rolling** – Die 1 (1–3 = upper group, 4–6 = lower group) selects the skill half; Die 2 (1–6) picks one of the 6 skills in that group, following the exact BB Season 3 random advancement mechanic.
 - **Five skill categories** – General, Agility, Passing, Strength, and Mutation (12 skills each, equal 1/12 probability per skill).
 - **Short aliases** – Use single-letter abbreviations (`g`, `a`, `p`, `s`, `m`) or short forms like `gen`, `str`, etc.
 - **`!` prefix support** – Commands work with or without a leading `!`.
@@ -46,25 +46,33 @@ Once connected, send any of the following commands **in any chat**:
 
 ```
 🏈 *Blood Bowl – General Skills*
-🎲 Step 1: Die 1 = [4] → Pro · Shadowing
-🎲 Step 2: Die 2 = [5] (4–6) → *Shadowing*
+🎲 Step 1: Die 1 = [2] → upper (1–3) group
+🎲 Step 2: Die 2 = [3] → *Dirty Player (+1)*
 ```
 
 ## Blood Bowl Season 3 Skill Tables (2-step D6)
 
-Each category contains 12 skills arranged in 6 pairs.  
-Roll **Die 1** (D6, 1–6) to pick the pair, then **Die 2** (D6, 1–3 or 4–6) to pick the skill.
+Each category contains 12 skills split into two groups of 6.  
+**Die 1** (1–3 = upper group, 4–6 = lower group) selects the half; **Die 2** (1–6) picks the skill.
 
-| Die 1 | General | Agility | Passing | Strength | Mutation |
-|-------|---------|---------|---------|----------|----------|
-| 1 | Block · Dauntless | Catch · Dodge | Accurate · Cannoneer | Arm Bar · Brawler | Big Hand · Claws |
-| 2 | Dirty Player (+1) · Fend | Diving Catch · Diving Tackle | Cloud Burster · Dump-Off | Break Tackle · Grab | Disturbing Presence · Extra Arms |
-| 3 | Frenzy · Kick | Leap · Safe Pair of Hands | Fumblerooskie · Hail Mary Pass | Guard · Juggernaut | Foul Appearance · Horns |
-| 4 | Pro · Shadowing | Side Step · Sneaky Git | Leader · Nerves of Steel | Mighty Blow (+1) · Multiple Block | Iron Hard Skin · Monstrous Mouth |
-| 5 | Strip Ball · Sure Hands | Sprint · Sure Feet | On the Ball · Pass | Pile Driver · Stand Firm | Prehensile Tail · Tentacles |
-| 6 | Tackle · Wrestle | Jump Up · Defensive | Running Pass · Safe Pass | Strong Arm · Thick Skull | Two Heads · Very Long Legs |
+| Die 2 | General (upper 1–3) | Agility (upper 1–3) | Passing (upper 1–3) | Strength (upper 1–3) | Mutation (upper 1–3) |
+|-------|---------------------|---------------------|---------------------|----------------------|----------------------|
+| 1 | Block | Catch | Accurate | Arm Bar | Big Hand |
+| 2 | Dauntless | Dodge | Cannoneer | Brawler | Claws |
+| 3 | Dirty Player (+1) | Diving Catch | Cloud Burster | Break Tackle | Disturbing Presence |
+| 4 | Fend | Diving Tackle | Dump-Off | Grab | Extra Arms |
+| 5 | Frenzy | Leap | Fumblerooskie | Guard | Foul Appearance |
+| 6 | Kick | Safe Pair of Hands | Hail Mary Pass | Juggernaut | Horns |
 
-Within each cell: **Die 2 1–3** = left skill, **Die 2 4–6** = right skill.  
+| Die 2 | General (lower 4–6) | Agility (lower 4–6) | Passing (lower 4–6) | Strength (lower 4–6) | Mutation (lower 4–6) |
+|-------|---------------------|---------------------|---------------------|----------------------|----------------------|
+| 1 | Pro | Side Step | Leader | Mighty Blow (+1) | Iron Hard Skin |
+| 2 | Shadowing | Sneaky Git | Nerves of Steel | Multiple Block | Monstrous Mouth |
+| 3 | Strip Ball | Sprint | On the Ball | Pile Driver | Prehensile Tail |
+| 4 | Sure Hands | Sure Feet | Pass | Stand Firm | Tentacles |
+| 5 | Tackle | Jump Up | Running Pass | Strong Arm | Two Heads |
+| 6 | Wrestle | Defensive | Safe Pass | Thick Skull | Very Long Legs |
+
 Source: Blood Bowl Second Season Edition rulebook, p. 74.
 
 ## Running tests

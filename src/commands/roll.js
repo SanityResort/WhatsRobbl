@@ -13,10 +13,9 @@ function rollD6() {
 /**
  * Roll two independent D6 dice and return each result.
  *
- * The Blood Bowl Season 3 random skill mechanic uses two separate dice
- * (not their sum): Die 1 selects the skill pair (row 1–6), and Die 2
- * selects which of the two skills in that pair is awarded (1–3 = first,
- * 4–6 = second).
+ * The Blood Bowl Season 3 random skill mechanic uses two separate dice:
+ *   Die 1 (1–3 = upper group, 4–6 = lower group) selects the half of the table.
+ *   Die 2 (1–6) selects one of the 6 skills in that group.
  *
  * @param {Function} [dieRoller] - Optional custom die function (defaults to rollD6).
  * @returns {{ die1: number, die2: number }}
@@ -30,8 +29,8 @@ function roll2d6(dieRoller = rollD6) {
 /**
  * Look up the skill for a category using the two-step D6 mechanic.
  *
- * Die 1 (1–6) selects the row (skill pair).
- * Die 2 (1–3 → first skill, 4–6 → second skill) picks within the pair.
+ * Die 1 (1–3 → upper group, 4–6 → lower group) selects the skill group.
+ * Die 2 (1–6) selects the specific skill within the group.
  *
  * @param {string} category - Canonical category key (e.g. "general").
  * @param {number} die1     - First die result (1–6).
@@ -42,9 +41,8 @@ function lookupSkill(category, die1, die2) {
   const table = SKILL_TABLES[category];
   if (!table) return null;
   if (die1 < 1 || die1 > 6 || die2 < 1 || die2 > 6) return null;
-  const row = table.rows[die1 - 1];
-  const col = die2 <= 3 ? 0 : 1;
-  return row[col] || null;
+  const group = table.groups[die1 <= 3 ? 0 : 1];
+  return group[die2 - 1] || null;
 }
 
 /**
@@ -71,15 +69,14 @@ function handleRollSkill(categoryInput, dieRoller = rollD6) {
   const { die1, die2 } = roll2d6(dieRoller);
   const skill = lookupSkill(category, die1, die2);
   const tableName = SKILL_TABLES[category].name;
-  const pair = SKILL_TABLES[category].rows[die1 - 1];
-  const halfLabel = die2 <= 3 ? '(1–3)' : '(4–6)';
+  const groupLabel = die1 <= 3 ? 'upper (1–3)' : 'lower (4–6)';
 
   return {
     success: true,
     message:
       `🏈 *Blood Bowl – ${tableName} Skills*\n` +
-      `🎲 Step 1: Die 1 = [${die1}] → ${pair[0]} · ${pair[1]}\n` +
-      `🎲 Step 2: Die 2 = [${die2}] ${halfLabel} → *${skill}*`,
+      `🎲 Step 1: Die 1 = [${die1}] → ${groupLabel} group\n` +
+      `🎲 Step 2: Die 2 = [${die2}] → *${skill}*`,
   };
 }
 
@@ -98,7 +95,7 @@ function buildHelpMessage() {
     `*Commands:*\n` +
     `  roll skill <category>  – 2-step D6 roll on a skill table\n\n` +
     `*How it works:*\n` +
-    `  Die 1 (1–6) picks a skill pair; Die 2 (1–3 or 4–6) picks the skill.\n\n` +
+    `  Die 1 (1–3 = upper group, 4–6 = lower group); Die 2 (1–6) picks the skill.\n\n` +
     `*Categories:*\n` +
     `${categories}\n\n` +
     `*Examples:*\n` +
@@ -141,4 +138,5 @@ module.exports = {
   buildHelpMessage,
   handleMessage,
 };
+
 
